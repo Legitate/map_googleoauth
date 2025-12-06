@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MCP — Employees</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --muted:#9aa4b2;
+      --accent:#5eead4;
+      --primary:#60a5fa;
+      --danger:#fb7185;
+      --glass: rgba(255,255,255,0.03);
+      --radius:12px;
+      --glass-2: rgba(255,255,255,0.02);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071025 0%, #0b1320 100%);color:#e6eef6}
+    .wrap{max-width:1100px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{
+      width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--primary),#7c3aed);
+      display:flex;align-items:center;justify-content:center;font-weight:700;color:#021026;box-shadow:0 6px 18px rgba(2,8,23,0.6)
+    }
+    h1{margin:0;font-size:20px}
+    .sub{color:var(--muted);font-size:13px}
+    .controls{display:flex;gap:8px;align-items:center}
+    .btn{
+      background:linear-gradient(180deg,var(--primary),#3b82f6);
+      color:#021026;padding:10px 14px;border-radius:10px;border:0;font-weight:600;cursor:pointer;
+      box-shadow: 0 6px 16px rgba(59,130,246,0.12);
+    }
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(94,234,212,0.06)}
+    .btn.danger{background:linear-gradient(180deg,var(--danger),#ef4444);color:white}
+    main{margin-top:18px;display:grid;grid-template-columns: 360px 1fr; gap:18px}
+    /* left panel */
+    .card{background:linear-gradient(180deg,var(--card),var(--glass));border-radius:var(--radius);padding:16px;box-shadow: 0 6px 30px rgba(2,8,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type="text"], input[type="email"], select {
+      width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);
+      background:transparent;color:inherit;outline:none;font-size:14px;
+    }
+    .form-row{display:flex;gap:8px}
+    .tiny{padding:8px 10px;border-radius:8px;background:var(--glass-2);border:1px solid rgba(255,255,255,0.02);color:var(--muted)}
+    .muted{color:var(--muted);font-size:13px}
+    /* right panel */
+    .toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .search{display:flex;gap:8px;align-items:center}
+    .search input{padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);width:320px;background:transparent;color:inherit}
+    table{width:100%;border-collapse:collapse;background:transparent}
+    th,td{padding:12px 8px;text-align:left;font-size:14px;border-bottom:1px dashed rgba(255,255,255,0.03)}
+    th{color:var(--muted);font-size:12px}
+    .row-actions{display:flex;gap:8px}
+    .pill{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:999px;font-weight:600;font-size:13px}
+    .empty{padding:40px;text-align:center;color:var(--muted)}
+    footer{margin-top:14px;text-align:center;color:var(--muted);font-size:13px}
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(1,4,10,0.6);display:none;align-items:center;justify-content:center;z-index:50}
+    .modal{width:480px;background:linear-gradient(180deg,#071428,#071a2a);border-radius:12px;padding:18px;border:1px solid rgba(255,255,255,0.03)}
+    .modal h3{margin:0 0 8px 0}
+    .flex{display:flex;gap:8px}
+    .right{margin-left:auto}
+    /* responsive */
+    @media (max-width:980px){
+      main{grid-template-columns:1fr; }
+      .search input{width:160px}
+      .logo{width:40px;height:40px}
+    }
+    /* tiny helpers */
+    .notice{padding:10px 12px;border-radius:10px;background:rgba(94,234,212,0.06);color:var(--accent);font-weight:600}
+    .loading{opacity:0.6}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">M</div>
+        <div>
+          <h1>MCP — Employee Manager</h1>
+          <div class="sub">Google OAuth protected demo • local only</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div id="userInfo" class="muted">Not signed in</div>
+        <button id="signinBtn" class="btn">Sign in with Google</button>
+        <button id="logoutBtn" class="btn ghost" style="display:none">Logout</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- left: create form -->
+      <aside class="card">
+        <h3 style="margin-top:0">Create Employee</h3>
+        <div style="margin-top:12px">
+          <label for="name">Name</label>
+          <input id="name" type="text" placeholder="Full name">
+          <label for="department" style="margin-top:8px">Department</label>
+          <input id="department" type="text" placeholder="E.g., Engineering">
+          <label for="role" style="margin-top:8px">Role</label>
+          <input id="role" type="text" placeholder="E.g., Backend Developer">
+          <label for="email" style="margin-top:8px">Email</label>
+          <input id="email" type="email" placeholder="user@example.com">
+
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button id="createBtn" class="btn">Create</button>
+            <button id="clearBtn" class="btn ghost">Clear</button>
+          </div>
+
+          <div style="margin-top:14px" id="createStatus"></div>
+
+          <hr style="opacity:0.06;margin-top:18px"/>
+          <div class="muted" style="font-size:13px">Tip: Use "Sign in with Google" to create a session. The UI stores a short token in sessionStorage for demo purposes.</div>
+        </div>
+      </aside>
+
+      <!-- right: listing -->
+      <section class="card">
+        <div class="toolbar">
+          <div class="search">
+            <input id="searchInput" placeholder="Search by name, role or department">
+            <div class="pill" id="countPill">0</div>
+          </div>
+          <div class="flex">
+            <div id="statusBadge" class="muted">Offline</div>
+            <div style="width:12px"></div>
+            <button id="refreshBtn" class="btn ghost">Refresh</button>
+          </div>
+        </div>
+
+        <div id="tableWrap">
+          <table aria-live="polite">
+            <thead>
+              <tr>
+                <th>Name</th><th>Role</th><th>Department</th><th>Email</th><th>Created</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tbody">
+              <tr><td colspan="6" class="empty">No employees yet — create one from the left.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+          <div class="muted">Showing <span id="showing">0</span> results</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button id="prevBtn" class="btn ghost">Prev</button>
+            <button id="nextBtn" class="btn ghost">Next</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>Local demo — tokens saved to <code>data/tokens.json</code> and employees in <code>data/employees.json</code></footer>
+  </div>
+
+  <!-- modal -->
+  <div id="modal" class="modal-backdrop" role="dialog" aria-hidden="true">
+    <div class="modal" role="document" aria-labelledby="editTitle">
+      <h3 id="editTitle">Edit Employee</h3>
+      <div style="margin-top:8px">
+        <label>Name</label>
+        <input id="editName" type="text">
+        <label style="margin-top:8px">Department</label>
+        <input id="editDepartment" type="text">
+        <label style="margin-top:8px">Role</label>
+        <input id="editRole" type="text">
+        <label style="margin-top:8px">Email</label>
+        <input id="editEmail" type="email">
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <div class="right">
+          <button id="saveEditBtn" class="btn">Save</button>
+          <button id="cancelEditBtn" class="btn ghost">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // CONFIG
+    const SERVER = window.location.origin.replace(/\/ui$/, '') || "http://127.0.0.1:8080";
+    const PAGE_SIZE = 6;
+
+    // STATE
+    let token = null;
+    let employees = [];
+    let filtered = [];
+    let page = 0;
+    let editing = null;
+
+    // ELEMENTS
+    const signinBtn = document.getElementById('signinBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const userInfo = document.getElementById('userInfo');
+    const createBtn = document.getElementById('createBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const createStatus = document.getElementById('createStatus');
+    const tbody = document.getElementById('tbody');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const statusBadge = document.getElementById('statusBadge');
+    const searchInput = document.getElementById('searchInput');
+    const countPill = document.getElementById('countPill');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const showing = document.getElementById('showing');
+
+    const modal = document.getElementById('modal');
+    const editName = document.getElementById('editName');
+    const editDepartment = document.getElementById('editDepartment');
+    const editRole = document.getElementById('editRole');
+    const editEmail = document.getElementById('editEmail');
+    const saveEditBtn = document.getElementById('saveEditBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+    // bootstrap: handle token in URL or sessionStorage
+    (function initAuth() {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('token')) {
+        token = urlParams.get('token');
+        sessionStorage.setItem('mcp_token', token);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else {
+        token = sessionStorage.getItem('mcp_token');
+      }
+      updateAuthUI();
+      // optionally auto-refresh list if signed in
+      if (token) fetchList();
+    })();
+
+    function updateAuthUI(){
+      if (token) {
+        signinBtn.style.display = 'none';
+        logoutBtn.style.display = '';
+        userInfo.textContent = 'Signed in';
+        statusBadge.textContent = 'Signed in';
+      } else {
+        signinBtn.style.display = '';
+        logoutBtn.style.display = 'none';
+        userInfo.textContent = 'Not signed in';
+        statusBadge.textContent = 'Offline';
+      }
+    }
+
+    signinBtn.addEventListener('click', () => {
+      window.location.href = SERVER + '/auth/google';
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      sessionStorage.removeItem('mcp_token');
+      token = null;
+      updateAuthUI();
+      window.location.href = SERVER + '/auth/logout';
+    });
+
+    // helpers
+    function notify(msg, ok=true){
+      createStatus.innerHTML = '<div class="notice">'+escapeHtml(msg)+'</div>';
+      setTimeout(()=>{ createStatus.innerHTML='' }, 3500);
+    }
+    function setLoading(el, yes=true){
+      if(yes) el.classList.add('loading'); else el.classList.remove('loading');
+    }
+    function escapeHtml(s){ if(!s) return ''; return String(s).replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+    async function callMcp(tool, params={}){
+      if(!token) return { error: 'unauthorized', message:'no token' };
+      try {
+        const res = await fetch(SERVER + '/mcp/call', {
+          method: 'POST',
+          headers: { 'Content-Type':'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ tool, params })
+        });
+        if(!res.ok){
+          const text = await res.text();
+          try { return JSON.parse(text); } catch(e){ return { error: text || res.status };}
+        }
+        return res.json();
+      } catch (err){
+        return { error: 'network', message: String(err) };
+      }
+    }
+
+    async function fetchList(){
+      statusBadge.textContent = 'Loading...';
+      const r = await callMcp('employee_list', {});
+      if (r && r.employees) {
+        employees = r.employees.slice().sort((a,b)=> (b.created_at||0) - (a.created_at||0));
+        applyFilter();
+        statusBadge.textContent = 'Data loaded';
+      } else {
+        // show error
+        statusBadge.textContent = 'Error loading';
+        console.error('fetchList', r);
+      }
+    }
+
+    function applyFilter(){
+      const q = (searchInput.value||'').trim().toLowerCase();
+      if(!q) filtered = employees.slice();
+      else filtered = employees.filter(e=>{
+        return (e.name||'').toLowerCase().includes(q) ||
+               (e.role||'').toLowerCase().includes(q) ||
+               (e.department||'').toLowerCase().includes(q) ||
+               (e.email||'').toLowerCase().includes(q);
+      });
+      countPill.textContent = filtered.length;
+      page = 0;
+      renderTable();
+    }
+
+    function renderTable(){
+      const start = page * PAGE_SIZE;
+      const slice = filtered.slice(start, start + PAGE_SIZE);
+      showing.textContent = slice.length ? (start+1 + '–' + (start + slice.length)) : '0';
+      if(!slice.length){
+        tbody.innerHTML = '<tr><td colspan="6" class="empty">No employees match your query.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = slice.map(e=>{
+        const created = e.created_at ? new Date(e.created_at).toLocaleString() : '-';
+        const nm = escapeHtml(e.name||'-');
+        const rl = escapeHtml(e.role||'-');
+        const dp = escapeHtml(e.department||'-');
+        const em = escapeHtml(e.email||'-');
+        return `<tr data-id="${e.id}">
+          <td>${nm}</td>
+          <td>${rl}</td>
+          <td>${dp}</td>
+          <td>${em}</td>
+          <td>${created}</td>
+          <td><div class="row-actions">
+            <button class="tiny" data-action="edit">Edit</button>
+            <button class="tiny" data-action="delete">Delete</button>
+          </div></td>
+        </tr>`;
+      }).join('');
+      // attach listeners
+      tbody.querySelectorAll('button[data-action]').forEach(btn=>{
+        btn.onclick = onRowAction;
+      });
+    }
+
+    function onRowAction(e){
+      const btn = e.currentTarget;
+      const action = btn.getAttribute('data-action');
+      const tr = btn.closest('tr');
+      const id = tr && tr.getAttribute('data-id');
+      const emp = employees.find(x=>x.id === id);
+      if(!emp) return notify('Employee not found', false);
+      if(action === 'edit') openEditModal(emp);
+      if(action === 'delete') doDelete(emp);
+    }
+
+    // create
+    createBtn.addEventListener('click', async ()=>{
+      const name = document.getElementById('name').value.trim();
+      const department = document.getElementById('department').value.trim();
+      const role = document.getElementById('role').value.trim();
+      const email = document.getElementById('email').value.trim();
+      if(!name) return notify('Name is required', false);
+      setLoading(createBtn, true);
+      const r = await callMcp('employee_create', { name, department, role, email });
+      setLoading(createBtn, false);
+      if(r && r.ok){
+        notify('Employee created');
+        document.getElementById('name').value=''; document.getElementById('department').value=''; document.getElementById('role').value=''; document.getElementById('email').value='';
+        fetchList();
+      } else {
+        notify('Create failed: ' + (r && r.error ? r.error : JSON.stringify(r)), false);
+      }
+    });
+
+    clearBtn.addEventListener('click', ()=>{
+      document.getElementById('name').value=''; document.getElementById('department').value=''; document.getElementById('role').value=''; document.getElementById('email').value='';
+    });
+
+    // delete
+    async function doDelete(emp){
+      if(!confirm(`Delete ${emp.name}?`)) return;
+      const r = await callMcp('employee_delete', { id: emp.id });
+      if(r && r.ok){
+        notify('Deleted');
+        fetchList();
+      } else {
+        notify('Delete failed', false);
+      }
+    }
+
+    // edit modal
+    function openEditModal(emp){
+      editing = emp;
+      editName.value = emp.name || '';
+      editDepartment.value = emp.department || '';
+      editRole.value = emp.role || '';
+      editEmail.value = emp.email || '';
+      modal.style.display = 'flex';
+      modal.setAttribute('aria-hidden','false');
+    }
+    function closeModal(){ modal.style.display='none'; modal.setAttribute('aria-hidden','true'); editing=null }
+
+    cancelEditBtn.addEventListener('click', closeModal);
+
+    saveEditBtn.addEventListener('click', async ()=>{
+      if(!editing) return;
+      const updated = {
+        id: editing.id,
+        name: editName.value.trim(),
+        department: editDepartment.value.trim(),
+        role: editRole.value.trim(),
+        email: editEmail.value.trim()
+      };
+      // Our backend doesn't have employee_update in demo; implement client-side update via delete+create or modify backend.
+      // For now, try calling employee_update tool; if not present fallback to delete+create.
+      setLoading(saveEditBtn,true);
+      const tryUpdate = await callMcp('employee_update', updated);
+      setLoading(saveEditBtn,false);
+      if(tryUpdate && tryUpdate.ok){
+        notify('Updated');
+        closeModal();
+        fetchList();
+        return;
+      }
+      // fallback: delete + create with same id (if API supports)
+      // Here we'll call employee_delete then employee_create (no id preservation)
+      const del = await callMcp('employee_delete', { id: editing.id });
+      if(del && del.ok){
+        const create = await callMcp('employee_create', { name: updated.name, department: updated.department, role: updated.role, email: updated.email });
+        if(create && create.ok){
+          notify('Updated (recreated)');
+          closeModal();
+          fetchList();
+          return;
+        }
+      }
+      notify('Update failed', false);
+    });
+
+    // search & pagination
+    searchInput.addEventListener('input', () => {
+      applyFilter();
+    });
+    prevBtn.addEventListener('click', () => {
+      if(page<=0) return;
+      page--; renderTable();
+    });
+    nextBtn.addEventListener('click', () => {
+      const max = Math.ceil(filtered.length / PAGE_SIZE) - 1;
+      if(page >= max) return;
+      page++; renderTable();
+    });
+
+    // refresh
+    refreshBtn.addEventListener('click', () => fetchList());
+
+    // keyboard: ESC to close modal
+    document.addEventListener('keydown', (ev)=>{
+      if(ev.key === 'Escape' && modal.style.display === 'flex'){ closeModal(); }
+    });
+
+    // click outside modal to close
+    modal.addEventListener('click', (ev)=>{ if(ev.target === modal) closeModal(); });
+
+    // initial load if signed in
+    // fetchList(); // already called in initAuth
+
+  </script>
+</body>
+</html>
